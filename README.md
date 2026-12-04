@@ -1,11 +1,10 @@
-# Scripts de Boot do Amlogic para EmuELEC
+# Scripts de Boot do Amlogic para EmuELEC (`android-friendly`)
 
 **Language / Idioma:** [🟢 Português](README.md) | [English](README.en.md)
 
 ## Índice
 - [Visão Geral](#visão-geral)
 - [Configuração](#configuração)
-- [Personalização do `aml_autoscript`](#personalização-do-aml_autoscript)
 - [Dispositivos Suportados](#dispositivos-suportados)
 - [Solução de Problemas — Executando o `aml_autoscript` Manualmente](#solução-de-problemas--executando-o-aml_autoscript-manualmente)
 - [Como Funciona Internamente](#como-funciona-internamente)
@@ -14,29 +13,31 @@
 
 ## Visão Geral
 
-Este projeto é uma **fusão dos scripts do [amlogic-bootscripts-Armbian](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian) com o script de boot do EmuELEC**. Ele dá boot em EmuELEC a partir de um pendrive, usando o u-boot de fábrica da box, e traz junto o que os scripts do Armbian oferecem, como o bootlogo do u-boot e o boot de Linux mainline que usa autoscripts. Também deve funcionar com derivados do CoreELEC, mas **só foi testado em EmuELEC**.
+Este projeto é uma **fusão dos scripts do [amlogic-bootscripts-Armbian (`android-friendly`)](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian/tree/android-friendly) com o script de boot do EmuELEC**. Ele dá boot em EmuELEC a partir de um pendrive, usando o u-boot de fábrica da box, mantendo o boot de Linux mainline que usa autoscripts e **preservando o boot do Android na eMMC**. Também deve funcionar com derivados do CoreELEC, mas **só foi testado em EmuELEC**.
 
 O código é derivado do trabalho do devmfc, das alterações do `amlogic-bootscripts-Armbian` e do código original do EmuELEC.
 
 **Por que ele existe**
 
-O script de boot original do EmuELEC começa com `defenv`, que reseta todas as variáveis do u-boot para o padrão de fábrica. Isso apaga as variáveis `start_autoscript`, `start_mmc_autoscript`, `start_usb_autoscript` e `start_emmc_autoscript`, justamente as que um Linux mainline instalado (como o Armbian) usa para ser encontrado pelo bootloader.
+O script de boot original do EmuELEC começa com `defenv`, que reseta todas as variáveis do u-boot para o padrão de fábrica. Isso apaga as variáveis `start_autoscript`, `start_mmc_autoscript`, `start_usb_autoscript` e `start_emmc_autoscript`, justamente as que um Linux mainline (como o Armbian) usa para ser encontrado pelo bootloader.
 
-O resultado: **mesmo sem instalar o EmuELEC, apenas bootando pelo pendrive para testar**, a box perde a capacidade de iniciar o Linux mainline que está na eMMC. Ele continua fisicamente lá, mas o bootloader não sabe mais como encontrá-lo.
+O resultado: **mesmo sem instalar o EmuELEC, apenas bootando pelo pendrive para testar**, a box perde a capacidade de iniciar o Linux mainline via autoscripts.
 
-Os scripts deste projeto são uma customização do bootscript do EmuELEC que, depois do `defenv`, recria essas variáveis. Assim o EmuELEC inicia normalmente e o mainline continua funcionando.
+Os scripts deste projeto são uma customização do bootscript do EmuELEC que, depois do `defenv`, recria essas variáveis e preserva o `bootcmd` original do fabricante em `bootcmd_orig`. Assim o EmuELEC inicia normalmente, o mainline continua funcionando e o Android continua iniciando pela eMMC.
 
-**Diferenças em relação ao projeto do Armbian**
+**Diferenças em relação ao projeto do Armbian (`android-friendly`)**
 
-| | Armbian | EmuELEC |
+| | Armbian (`android-friendly`) | EmuELEC (`android-friendly`) |
 |---|---|---|
 | Sistema que inicializa | Armbian (mainline) | EmuELEC |
-| `cvbs_boot` | `0` (desabilitado) | `1` (habilitado) |
+| Reset de variáveis (`defenv`) | Não executa | Executa `defenv` + `env default -a` (padrão do EmuELEC) e salva o `bootcmd` de fábrica em `bootcmd_orig` |
 | Funcionamento | Escreve a rota de boot e inicia o Armbian | Roda **uma única vez**; os três scripts são **aliases** (veja [Como Funciona Internamente](#como-funciona-internamente)) |
 
 > **Pré-requisito:** o u-boot do fabricante deve estar rodando na eMMC. Se sua box foi reflashada com outro bootloader, restaure a imagem Android original com a ferramenta [Amlogic USB Burning Tool](https://androidmtk.com/download-amlogic-usb-burning-tool) antes de continuar.
 
-> **Foco em mainline/EmuELEC:** os scripts desta branch (`main`) removem as variáveis do Android do U-Boot, incluindo `storeboot`, fazendo o Android deixar de iniciar pela eMMC. Se você quer continuar usando o Android, use a branch [`android-friendly`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly). Detalhes em [Personalização do `aml_autoscript`](#personalização-do-aml_autoscript).
+> **Branch `android-friendly`:** esta versão foi feita para **manter o suporte ao Android**, preservando-o capaz de iniciar normalmente pela eMMC. O script executa o reset padrão do EmuELEC (`defenv` e `env default -a`), mas não remove variáveis do Android, salva o `bootcmd` original de fábrica em `bootcmd_orig` e **não inclui suporte a bootlogo customizado**.
+>
+> 💡 **Vai usar somente EmuELEC e/ou Linux mainline na box?** É altamente recomendado usar a branch [`main`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/main), voltada para uso sem Android (ambiente U-Boot limpo, suporte a bootlogo customizado e ajustes de saída HDMI/CVBS).
 
 ---
 
@@ -60,14 +61,14 @@ sudo dd if=EmuELEC_*.img of=/dev/sdX bs=4M status=progress conv=fsync
 
 Monte a partição `EMUELEC` do pendrive (FAT32, geralmente a primeira) e copie os três scripts, sobrescrevendo os existentes:
 
-- **[aml_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/aml_autoscript)**
-- **[s905_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/s905_autoscript)**
-- **[emmc_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/emmc_autoscript)**
+- **[aml_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/android-friendly/aml_autoscript)**
+- **[s905_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/android-friendly/s905_autoscript)**
+- **[emmc_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/android-friendly/emmc_autoscript)**
 
 > Os três arquivos são **idênticos**, com nomes diferentes. Você precisa copiar os três: cada nome cobre uma situação diferente do u-boot da box (veja [Como Funciona Internamente](#como-funciona-internamente)).
 
 ```bash
-git clone https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC.git
+git clone -b android-friendly https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC.git
 
 # Ajuste /dev/sdX1 conforme necessário (use lsblk para achar a partição EMUELEC)
 sudo mount /dev/sdX1 /mnt/emuelec
@@ -113,184 +114,11 @@ sudo umount /mnt/emuelec
 
 ### Passo 4 — Próximos boots
 
-O script **roda uma única vez**: o EmuELEC não usa autoscripts para iniciar. Depois que as variáveis ficam gravadas, o `bootcmd` salvo no u-boot carrega o EmuELEC antes de qualquer autoscript, sem reset e sem precisar dos scripts:
+O script **roda uma única vez**: o EmuELEC não usa autoscripts para iniciar. Depois que as variáveis ficam gravadas, o `bootcmd` salvo no u-boot segue esta ordem automaticamente, sem precisar do botão reset:
 
 - **Com o pendrive EmuELEC conectado:** a box inicia o EmuELEC.
-- **Sem o pendrive:** a box tenta o EmuELEC no SD e na eMMC e, se não encontrar, segue para o `start_autoscript`, que procura um Linux mainline (como o Armbian) em SD, USB e eMMC. É por isso que o mainline da eMMC volta a iniciar normalmente ao remover o pendrive.
-
-> O Linux mainline continua protegido, desde que nada seja gravado no lugar dele na eMMC.
-
----
-
-## Personalização do `aml_autoscript`
-
-O `aml_autoscript` deste projeto é derivado do código do devmfc, das alterações do [amlogic-bootscripts-Armbian](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian) e do código original do EmuELEC. Assim como o do projeto do Armbian, ele remove dezenas de variáveis que só existem para o Android (recovery, burning, Dolby Vision, A/B slots etc.) e mantém o ambiente do u-boot limpo, facilitando o debug e a compreensão do código.
-
-> ⚠️ **O Android deixa de iniciar pela eMMC nesta branch (`main`).** A variável `storeboot` é removida e o `bootcmd` não tenta iniciar o Android. Se quiser continuar usando o Android, use a branch [`android-friendly`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly) (que preserva o boot do Android) ou os autoscripts originais do **devmfc**. Para voltar ao Android depois de rodar este script, restaure a imagem original com o [Amlogic USB Burning Tool](https://androidmtk.com/download-amlogic-usb-burning-tool).
-
-O código-fonte editável é o `aml_autoscript.command`. Os arquivos `aml_autoscript`, `s905_autoscript` e `emmc_autoscript` (sem extensão) são a versão compilada, a que vai para a partição `EMUELEC`.
-
-> **Qualquer alteração só tem efeito depois de recompilar o script e executá-lo novamente na box** (segurando o reset, ou manualmente via console serial — veja a seção de solução de problemas). As variáveis só são gravadas pelo `saveenv` durante a execução.
-
-> ⚠️ **Como os três arquivos são aliases, toda alteração precisa ser aplicada nos três.** Compile uma vez e gere os outros dois como cópia (veja abaixo).
-
-### Fluxo para testar suas alterações
-
-1. Edite o `aml_autoscript.command`.
-2. [Recompile o script](#recompilando-o-script) e gere os três arquivos.
-3. Copie os três para a raiz da partição `EMUELEC` do pendrive.
-4. Execute-o na box, de uma das duas formas:
-   - **Botão reset**, como no [Passo 3](#passo-3--inicialize-pelo-pendrive). Na primeira vez isso funciona com o u-boot de fábrica; nas seguintes, só funciona se você tiver [reativado o botão](#reutilizando-outro-aml_autoscript).
-   - **Manualmente, pelo console serial**, como em [Executando o `aml_autoscript` Manualmente](#solução-de-problemas--executando-o-aml_autoscript-manualmente).
-
-> 💡 **Dica:** enquanto estiver criando ou ajustando um `aml_autoscript` customizado, **mantenha o botão reset habilitado**. Assim você pode testar sem precisar do console serial a cada tentativa. Só quando tiver a versão final, e se quiser, desabilite o botão.
-
----
-
-### Recompilando o script
-
-```bash
-sudo apt install u-boot-tools   # fornece o mkimage (Debian/Ubuntu)
-mkimage -C none -A arm -T script -d aml_autoscript.command aml_autoscript
-
-# Os três arquivos são idênticos: gere os aliases como cópia
-cp aml_autoscript s905_autoscript
-cp aml_autoscript emmc_autoscript
-```
-
-Copie os três arquivos gerados para a partição `EMUELEC`, sobrescrevendo os existentes.
-
----
-
-### Reutilizando outro `aml_autoscript`
-
-Por padrão, essa funcionalidade vem **desabilitada**: o u-boot não procura mais um novo `aml_autoscript` ao ligar, o que mantém o boot mais simples e previsível.
-
-> 💡 **Se você vai customizar o `aml_autoscript`, ative esta opção desde a primeira versão customizada** e só a desabilite quando tiver a versão final. Para desabilitar de volta, recompile com essas linhas comentadas e com a linha `setenv update` ativa (o padrão do repositório).
-
-Para reativá-la, edite o `aml_autoscript.command`: **descomente** as quatro linhas do bloco indicado e **comente** a linha `setenv update` que fica logo abaixo dele.
-
-```bash
-# Descomente estas linhas:
-setenv check_update_button ${upgrade_key}
-setenv update 'run load_aml_autoscript'
-setenv load_aml_autoscript 'if mmcinfo; then if fatload mmc 0 1020000 aml_autoscript; then autoscr 1020000; fi; fi; if usb start; then for usbdev in 0 1 2 3; do if fatload usb ${usbdev} 1020000 aml_autoscript; then autoscr 1020000; fi; done; fi'
-setenv bootcmd 'run check_update_button; if test ${bootfromnand} = 1; then setenv bootfromnand 0; saveenv; else run bootfromsd; run bootfromusb; run bootfromemmc; fi; run start_autoscript'
-
-# E comente esta (mais abaixo no arquivo):
-#setenv update
-```
-
-Com isso, o `bootcmd` volta a verificar o botão de reset e o `load_aml_autoscript` procura um `aml_autoscript` no SD e no USB. Recompile e execute o script para aplicar.
-
----
-
-### Bootlogo do U-Boot no EmuELEC
-
-O `aml_autoscript` injeta uma função de bootlogo no U-Boot, algo que normalmente só o Android oferece. O logo aparece assim que a box liga, antes do kernel carregar.
-
-Tudo que você precisa fazer é colocar um arquivo chamado **`bootlogo.bmp`** na **partição 1 (a partição `EMUELEC`, FAT)** da mídia. O U-Boot procura o arquivo nesta ordem e usa o primeiro que encontrar:
-
-1. Pendrive USB (portas 0 a 3)
-2. Cartão SD
-3. eMMC
-
-Se nenhum arquivo for encontrado, a box simplesmente inicia sem logo. Para usar outro nome, altere a variável `bootlogo_filename` no `aml_autoscript.command` (sem a extensão `.bmp`) e recompile.
-
-**Formato aceito**
-
-O U-Boot da box só exibe BMPs em um formato específico. Na maioria dos casos é este (RGB565, 16 bits):
-
-```bash
-file bootlogo.bmp
-# bootlogo.bmp: PC bitmap, Windows 3.x format, 320 x 388 x 16, 3 compression, image size 248320, cbSize 248386, bits offset 66
-```
-
-**Convertendo um PNG ou JPEG para o formato correto**
-
-```bash
-ffmpeg -i bootlogo.png -pix_fmt rgb565 -compression_level 0 bootlogo.bmp
-```
-
-> ⚠️ **Este formato é o mais comum, não um padrão garantido.** Cada U-Boot pode ter suas particularidades (resolução, profundidade de cor etc.). Se o logo não aparecer ou aparecer distorcido, você precisará adaptar a conversão ao seu caso — não há uma solução única que cubra todas as boxes.
-
----
-
-### Exibindo o bootlogo na saída CVBS
-
-Diferente do projeto do Armbian, aqui a saída CVBS já vem **habilitada** (`cvbs_boot` em `1`). Se a box estiver configurada para saída CVBS e tiver esse hardware, o bootlogo aparece nela. Para desabilitar:
-
-1. No `aml_autoscript.command`, altere:
-   ```bash
-   setenv cvbs_boot 1
-   ```
-   para:
-   ```bash
-   setenv cvbs_boot 0
-   ```
-2. [Recompile o script](#recompilando-o-script) e gere os três arquivos.
-3. Copie os arquivos para a partição `EMUELEC` e execute o script novamente na box.
-
-> ⚠️ **Padrão de vídeo do CVBS.** O `aml_autoscript` vem com o modo definido como `480cvbs` (525 linhas / 60 Hz), o formato aceito no Brasil e nos Estados Unidos:
->
-> ```bash
-> setenv cvbsmode 480cvbs
-> ```
->
-> Se a sua TV usar um padrão de 625 linhas / 50 Hz (comum na Europa, por exemplo), altere para `576cvbs`, recompile e execute o script novamente:
->
-> ```bash
-> setenv cvbsmode 576cvbs
-> ```
-
----
-
-### Cor de fundo antes do bootlogo (tela azul ou verde)
-
-Dependendo do firmware, algumas boxes mostram uma cor de fundo entre a inicialização do vídeo e a exibição do logo, enquanto o U-Boot procura o `bootlogo.bmp`. Nos testes, o padrão (Option A) funcionou bem na **HTV H8** e na **ATV A5**. Já a **BTV B9** mostrou tela **verde** com o padrão e precisou de outra variante. E essa variante da B9, quando usada na A5, fez aparecer uma tela **azul**: o que resolve uma box pode piorar outra.
-
-O `aml_autoscript.command` traz quatro variações do `init_display` (opções **A**, **B**, **C** e **D**). Todas continuam executando `osd open; osd clear` antes de exibir o logo (dentro do `logo_show`). A diferença é abrir e limpar o OSD **também** antes e/ou depois do `vout`:
-
-| Opção | Quando o OSD é aberto e limpo |
-|-------|-------------------------------|
-| A *(padrão)* | Somente no `logo_show` |
-| B | Antes do `vout` |
-| C | Depois do `vout` |
-| D | Antes e depois do `vout` |
-
-> ⚠️ **Isto foi descoberto por testes empíricos, não pela análise do código dos U-Boots.** O comportamento depende do firmware de cada box: o que resolve em uma pode não mudar nada em outra. Não há uma opção que funcione em todas.
-
-Uma hipótese (não confirmada) é que o `osd clear` apenas zera o framebuffer do OSD, deixando-o transparente em vez de preto, e a cor que você vê é o fundo do pipeline de vídeo, definido pelo U-Boot do fabricante. Por isso nenhum comando de OSD resolve de forma portável.
-
-**Como escolher a opção para a sua box**
-
-1. Comece pela **Option A**, que é a padrão.
-2. Se a cor de fundo incomodar, teste **B** e depois **C**.
-3. A **D** só vale a pena se nenhuma das duas resolver, ou se o resultado variar entre boots.
-4. Se uma opção não melhorar nada, volte para a A.
-
-Para trocar, edite o `aml_autoscript.command`, deixe **somente uma** opção descomentada, [recompile](#recompilando-o-script) e execute o script novamente.
-
-**Testando uma opção antes de adotá-la**
-
-Digitar comandos longos direto no prompt do U-Boot tende a dar erro. Em vez disso, crie um autoscript de teste, por exemplo `test_autoscript.command`, com o `init_display` que você quer experimentar:
-
-```bash
-setenv init_display '<conteúdo da opção escolhida>'
-run init_display
-```
-
-[Compile](#recompilando-o-script) o script (`mkimage -C none -A arm -T script -d test_autoscript.command test_autoscript`), copie o `test_autoscript` para a raiz do pendrive e execute de uma das duas formas:
-
-- **Manualmente, pelo console serial** (veja [Executando o `aml_autoscript` Manualmente](#solução-de-problemas--executando-o-aml_autoscript-manualmente)), trocando o nome do arquivo:
-  ```bash
-  usb start
-  fatload usb 0 $loadaddr test_autoscript
-  autoscr $loadaddr
-  ```
-- **Pelo botão reset:** o botão carrega um arquivo chamado `aml_autoscript`, então nesse caso o arquivo compilado deve ter esse nome, e o botão precisa estar habilitado (veja [Reutilizando outro `aml_autoscript`](#reutilizando-outro-aml_autoscript)).
-
-Esse teste filtra opções ruins, mas não prova que a opção é segura no `preboot`, que pode se comportar de forma diferente de um script executado depois do boot do U-Boot.
+- **Sem o pendrive EmuELEC:** a box tenta o EmuELEC no SD e na eMMC; se não encontrar, segue para o `start_autoscript`, que procura um Linux mainline (como o Armbian) em SD, USB e eMMC; se também não encontrar nenhum sistema mainline, executa o `bootcmd_orig` e **inicia o Android normalmente pela eMMC**.
+- **Usando "Reboot to NAND" no EmuELEC (`bootfromnand = 1`):** pula o EmuELEC e o `start_autoscript` e vai direto para o Android (`bootcmd_orig`).
 
 ---
 
@@ -302,9 +130,9 @@ Esse teste filtra opções ruins, mas não prova que a opção é segura no `pre
 **❓ Não Testado:**
 - Demais SoCs Amlogic, outras versões do EmuELEC (provavelmente compatíveis) e derivados do CoreELEC
 
-**Linux mainline preservado:** Armbian (qualquer versão com bootscripts compatíveis).
+**Sistemas preservados:** Android na eMMC e Linux mainline (Armbian ou qualquer versão com bootscripts compatíveis).
 
-Todos os arquivos e fontes estão disponíveis no [Github](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC).
+Todos os arquivos e fontes estão disponíveis no [Github](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly).
 
 ---
 
@@ -322,7 +150,7 @@ Todos os arquivos e fontes estão disponíveis no [Github](https://github.com/pe
 
 ### 🔒 Faça Backup da eMMC Antes de Qualquer Coisa
 
-O `aml_autoscript` apaga o ambiente de fábrica do U-Boot (`defenv`) e remove as variáveis do Android. Se houver qualquer chance de você querer voltar atrás, faça o backup antes (com um sistema ARM Linux rodando pelo pendrive):
+Mesmo preservando as variáveis e o boot do Android nesta branch, se quiser se precaver antes de alterar a box, faça o backup da eMMC (com um sistema ARM Linux rodando pelo pendrive):
 
 ```bash
 # Backup com compressão (um backup de 16GB vira 2-4GB)
@@ -364,7 +192,7 @@ autoscr $loadaddr
 
 > ⚠️ **Mantenha apenas 1 pendrive conectado** durante este procedimento. O comando acima lê o primeiro dispositivo USB (`0`).
 
-O script reescreve as variáveis, executa o `saveenv` e em seguida tenta iniciar o EmuELEC. Se não encontrar um, segue para o `start_autoscript` (Linux mainline). Nas próximas vezes, não será mais necessário usar o console serial nem o botão reset.
+O script grava as variáveis, executa o `saveenv` e em seguida tenta iniciar o EmuELEC (e depois o `start_autoscript`). Nas próximas vezes, não será mais necessário usar o console serial nem o botão reset — e, sem pendrive ou SD bootável, a box voltará a iniciar o Android automaticamente via `bootcmd_orig`.
 
 ---
 
@@ -386,15 +214,24 @@ Assim o script roda independentemente do u-boot que a box tem hoje. Como o scrip
 
 ### O que o script faz
 
-Executado **uma única vez**. Como as variáveis são gravadas com `saveenv`, o resultado persiste nos boots seguintes. Em ordem, ele:
+Executado **uma única vez**. Como as variáveis são gravadas com `saveenv`, o resultado persiste nos boots seguintes. Nesta branch (`android-friendly`), ele mantém as variáveis do Android intactas e, em ordem:
 
-1. **Restaura o ambiente de fábrica** (`defenv`, `env default -a` e `saveenv`), partindo de uma base limpa. É esse o passo que, no script original do EmuELEC, apagava as variáveis do mainline.
+1. **Restaura o ambiente de fábrica** (`defenv`, `env default -a` e `saveenv`), partindo de uma base limpa (mantendo todas as variáveis originais do Android, incluindo o `bootcmd` de fábrica). É esse o passo que, no script original do EmuELEC, apagava as variáveis do mainline.
 2. **Define as variáveis do EmuELEC**: `cfgloadsd`, `cfgloadusb` e `cfgloademmc` procuram o arquivo `cfgload` no SD, no USB e nas partições da eMMC; `bootfromsd`, `bootfromusb` e `bootfromemmc` carregam o `kernel.img` e o `dtb.img` (com fallback para o dtb da própria box via `store dtb read`) e iniciam com `bootm`.
 3. **Recria a rota de boot do Linux mainline** (`start_autoscript`): SD card → USB → eMMC, procurando o `s905_autoscript` e o `emmc_autoscript` do Armbian. **Esta é a correção** que impede o EmuELEC de deixar a box sem conseguir iniciar o mainline.
-4. **Define o `bootcmd`**: tenta o EmuELEC (SD → USB → eMMC) e, se nenhum iniciar, segue para o `start_autoscript`, ou seja, para o Linux mainline.
-5. **Configura o bootlogo e a saída de vídeo** (`init_display`, executado no `preboot`): escolhe o modo de saída (HDMI ou CVBS), procura o `bootlogo.bmp` no USB, SD e eMMC, e o exibe. A posição do `osd open; osd clear` em relação ao `vout` pode ser ajustada em quatro variantes (A a D), explicadas em [Cor de fundo antes do bootlogo](#cor-de-fundo-antes-do-bootlogo-tela-azul-ou-verde).
-6. **Remove as variáveis do Android** (recovery, burning, Dolby Vision, rede, A/B slots etc.), mantendo o ambiente enxuto.
-7. **Grava tudo** com `saveenv` e já inicia o boot na hora, rodando as mesmas rotinas do `bootcmd`.
+4. **Preserva o `bootcmd` original do fabricante em `bootcmd_orig`** e define o novo `bootcmd`: tenta o EmuELEC (SD → USB → eMMC), depois o `start_autoscript` (Linux mainline) e, se nenhum iniciar, executa `run bootcmd_orig` (Android). Quando `bootfromnand = 1`, reseta a flag e vai direto para o `bootcmd_orig`.
+5. **Define `bootdelay 1` e `upgrade_step 2`**, grava tudo com `saveenv` e já inicia o boot na hora (`bootfromsd`, `bootfromusb`, `bootfromemmc`, `start_autoscript`).
+
+Esta versão não inclui suporte a bootlogo customizado. Para recompilar após qualquer edição em `aml_autoscript.command` (lembrando de gerar os três aliases):
+
+```bash
+sudo apt install u-boot-tools   # fornece o mkimage (Debian/Ubuntu)
+mkimage -C none -A arm -T script -d aml_autoscript.command aml_autoscript
+
+# Os três arquivos são idênticos: gere os aliases como cópia
+cp aml_autoscript s905_autoscript
+cp aml_autoscript emmc_autoscript
+```
 
 ---
 
