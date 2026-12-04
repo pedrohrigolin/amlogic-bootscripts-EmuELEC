@@ -235,4 +235,12 @@ cp aml_autoscript emmc_autoscript
 
 ---
 
+## Licença
+
+Copyright (C) 2026 pedrohrigolin
+
+Distribuído sob a licença **GNU General Public License v2.0 (GPL-2.0)**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+---
+
 Feito com 🐧 no IFSP Salto · Tecnologia a serviço da educação pública
