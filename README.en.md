@@ -398,4 +398,12 @@ Runs **only once**. Since the variables are written with `saveenv`, the result p
 
 ---
 
+## License
+
+Copyright (C) 2026 pedrohrigolin
+
+Distributed under the **GNU General Public License v2.0 (GPL-2.0)**. See the [LICENSE](LICENSE) file for details.
+
+---
+
 Feito com 🐧 no IFSP Salto · Tecnologia a serviço da educação pública
