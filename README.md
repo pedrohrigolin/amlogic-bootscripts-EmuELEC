@@ -237,7 +237,7 @@ cp aml_autoscript emmc_autoscript
 
 ## Licença
 
-Copyright (C) 2026 pedrohrigolin
+Copyright (C) 2026 Pedro Rigolin
 
 Distribuído sob a licença **GNU General Public License v2.0 (GPL-2.0)**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
 
