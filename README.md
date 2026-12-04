@@ -14,9 +14,9 @@
 
 ## Visão Geral
 
-Este projeto é uma **fusão dos scripts do [amlogic-bootscripts-Armbian](https://github.com/projetotvbox/amlogic-bootscripts-Armbian) com o script de boot do EmuELEC**. Ele dá boot em EmuELEC a partir de um pendrive, usando o u-boot de fábrica da box, e traz junto o que os scripts do Armbian oferecem, como o bootlogo do u-boot e o boot de Linux mainline que usa autoscripts. Também deve funcionar com derivados do CoreELEC, mas **só foi testado em EmuELEC**.
+Este projeto é uma **fusão dos scripts do [amlogic-bootscripts-Armbian](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian) com o script de boot do EmuELEC**. Ele dá boot em EmuELEC a partir de um pendrive, usando o u-boot de fábrica da box, e traz junto o que os scripts do Armbian oferecem, como o bootlogo do u-boot e o boot de Linux mainline que usa autoscripts. Também deve funcionar com derivados do CoreELEC, mas **só foi testado em EmuELEC**.
 
-O código é derivado do trabalho do devmfc, das alterações deste projeto e do código original do EmuELEC.
+O código é derivado do trabalho do devmfc, das alterações do `amlogic-bootscripts-Armbian` e do código original do EmuELEC.
 
 **Por que ele existe**
 
@@ -36,7 +36,7 @@ Os scripts deste projeto são uma customização do bootscript do EmuELEC que, d
 
 > **Pré-requisito:** o u-boot do fabricante deve estar rodando na eMMC. Se sua box foi reflashada com outro bootloader, restaure a imagem Android original com a ferramenta [Amlogic USB Burning Tool](https://androidmtk.com/download-amlogic-usb-burning-tool) antes de continuar.
 
-> ⚠️ **O Android deixa de iniciar pela eMMC.** Assim como no projeto do Armbian, o script remove as variáveis do Android do u-boot, incluindo `storeboot`. Para voltar ao Android, restaure a imagem original com o Amlogic USB Burning Tool.
+> **Foco em mainline/EmuELEC:** os scripts desta branch (`main`) removem as variáveis do Android do U-Boot, incluindo `storeboot`, fazendo o Android deixar de iniciar pela eMMC. Se você quer continuar usando o Android, use a branch [`android-friendly`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly). Detalhes em [Personalização do `aml_autoscript`](#personalização-do-aml_autoscript).
 
 ---
 
@@ -60,14 +60,14 @@ sudo dd if=EmuELEC_*.img of=/dev/sdX bs=4M status=progress conv=fsync
 
 Monte a partição `EMUELEC` do pendrive (FAT32, geralmente a primeira) e copie os três scripts, sobrescrevendo os existentes:
 
-- **[aml_autoscript](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC/blob/main/aml_autoscript)**
-- **[s905_autoscript](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC/blob/main/s905_autoscript)**
-- **[emmc_autoscript](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC/blob/main/emmc_autoscript)**
+- **[aml_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/aml_autoscript)**
+- **[s905_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/s905_autoscript)**
+- **[emmc_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/emmc_autoscript)**
 
 > Os três arquivos são **idênticos**, com nomes diferentes. Você precisa copiar os três: cada nome cobre uma situação diferente do u-boot da box (veja [Como Funciona Internamente](#como-funciona-internamente)).
 
 ```bash
-git clone https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC.git
+git clone https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC.git
 
 # Ajuste /dev/sdX1 conforme necessário (use lsblk para achar a partição EMUELEC)
 sudo mount /dev/sdX1 /mnt/emuelec
@@ -124,7 +124,9 @@ O script **roda uma única vez**: o EmuELEC não usa autoscripts para iniciar. D
 
 ## Personalização do `aml_autoscript`
 
-O `aml_autoscript` deste projeto é derivado do código do devmfc, das alterações deste projeto e do código original do EmuELEC. Assim como o do projeto do Armbian, ele remove dezenas de variáveis que só existem para o Android (recovery, burning, Dolby Vision, A/B slots etc.) e mantém o ambiente do u-boot limpo, facilitando o debug e a compreensão do código. Se quiser continuar usando o Android, use os autoscripts originais do **devmfc**.
+O `aml_autoscript` deste projeto é derivado do código do devmfc, das alterações do [amlogic-bootscripts-Armbian](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian) e do código original do EmuELEC. Assim como o do projeto do Armbian, ele remove dezenas de variáveis que só existem para o Android (recovery, burning, Dolby Vision, A/B slots etc.) e mantém o ambiente do u-boot limpo, facilitando o debug e a compreensão do código.
+
+> ⚠️ **O Android deixa de iniciar pela eMMC nesta branch (`main`).** A variável `storeboot` é removida e o `bootcmd` não tenta iniciar o Android. Se quiser continuar usando o Android, use a branch [`android-friendly`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly) (que preserva o boot do Android) ou os autoscripts originais do **devmfc**. Para voltar ao Android depois de rodar este script, restaure a imagem original com o [Amlogic USB Burning Tool](https://androidmtk.com/download-amlogic-usb-burning-tool).
 
 O código-fonte editável é o `aml_autoscript.command`. Os arquivos `aml_autoscript`, `s905_autoscript` e `emmc_autoscript` (sem extensão) são a versão compilada, a que vai para a partição `EMUELEC`.
 
@@ -302,7 +304,7 @@ Esse teste filtra opções ruins, mas não prova que a opção é segura no `pre
 
 **Linux mainline preservado:** Armbian (qualquer versão com bootscripts compatíveis).
 
-Todos os arquivos e fontes estão disponíveis no [Github](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC).
+Todos os arquivos e fontes estão disponíveis no [Github](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC).
 
 ---
 
@@ -343,6 +345,8 @@ picocom -b 115200 /dev/ttyUSB0
 # ou:
 minicom -D /dev/ttyUSB0 -b 115200
 ```
+
+> 💡 Como alternativa mais prática no Linux, você também pode usar o [picocom-launcher](https://github.com/pedrohrigolin/picocom-launcher), um wrapper para o `picocom`.
 
 ### Passo 3 — Interromper o U-Boot
 

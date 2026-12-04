@@ -14,9 +14,9 @@
 
 ## Overview
 
-This project is a **fusion of the [amlogic-bootscripts-Armbian](https://github.com/projetotvbox/amlogic-bootscripts-Armbian) scripts with EmuELEC's boot script**. It boots EmuELEC from a USB drive using the box's factory u-boot, and brings along what the Armbian scripts offer, such as the u-boot bootlogo and booting mainline Linux that uses autoscripts. It should also work with CoreELEC derivatives, but it has **only been tested on EmuELEC**.
+This project is a **fusion of the [amlogic-bootscripts-Armbian](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian) scripts with EmuELEC's boot script**. It boots EmuELEC from a USB drive using the box's factory u-boot, and brings along what the Armbian scripts offer, such as the u-boot bootlogo and booting mainline Linux that uses autoscripts. It should also work with CoreELEC derivatives, but it has **only been tested on EmuELEC**.
 
-The code is derived from devmfc's work, this project's changes, and EmuELEC's original code.
+The code is derived from devmfc's work, the changes from `amlogic-bootscripts-Armbian`, and EmuELEC's original code.
 
 **Why it exists**
 
@@ -36,7 +36,7 @@ The scripts in this project are a customization of EmuELEC's bootscript that rec
 
 > **Prerequisite:** the vendor u-boot must be running on eMMC. If your box was reflashed with a different bootloader, restore the stock Android image using the [Amlogic USB Burning Tool](https://androidmtk.com/download-amlogic-usb-burning-tool) before continuing.
 
-> ⚠️ **Android no longer boots from eMMC.** As in the Armbian project, the script removes the Android variables from u-boot, including `storeboot`. To go back to Android, restore the stock image with the Amlogic USB Burning Tool.
+> **Mainline/EmuELEC focus:** this branch's (`main`) scripts remove the Android variables from U-Boot, including `storeboot`, so Android no longer boots from eMMC. If you want to keep using Android, use the [`android-friendly`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly) branch. Details in [Customizing `aml_autoscript`](#customizing-aml_autoscript).
 
 ---
 
@@ -60,14 +60,14 @@ sudo dd if=EmuELEC_*.img of=/dev/sdX bs=4M status=progress conv=fsync
 
 Mount the `EMUELEC` partition of the USB drive (FAT32, usually the first one) and copy the three scripts, overwriting the existing files:
 
-- **[aml_autoscript](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC/blob/main/aml_autoscript)**
-- **[s905_autoscript](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC/blob/main/s905_autoscript)**
-- **[emmc_autoscript](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC/blob/main/emmc_autoscript)**
+- **[aml_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/aml_autoscript)**
+- **[s905_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/s905_autoscript)**
+- **[emmc_autoscript](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/blob/main/emmc_autoscript)**
 
 > The three files are **identical**, just with different names. You need to copy all three: each name covers a different situation in the box's u-boot (see [How It Works Internally](#how-it-works-internally)).
 
 ```bash
-git clone https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC.git
+git clone https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC.git
 
 # Adjust /dev/sdX1 as needed (use lsblk to find the EMUELEC partition)
 sudo mount /dev/sdX1 /mnt/emuelec
@@ -124,7 +124,9 @@ The script **runs only once**: EmuELEC does not use autoscripts to boot. Once th
 
 ## Customizing `aml_autoscript`
 
-This project's `aml_autoscript` is derived from devmfc's code, this project's changes, and EmuELEC's original code. Like the Armbian project's, it removes dozens of variables that only exist for Android (recovery, burning, Dolby Vision, A/B slots, etc.) and keeps the u-boot environment clean, making debugging and understanding the code easier. If you want to keep using Android, use the original autoscripts by **devmfc**.
+This project's `aml_autoscript` is derived from devmfc's code, the changes from [amlogic-bootscripts-Armbian](https://github.com/pedrohrigolin/amlogic-bootscripts-Armbian), and EmuELEC's original code. Like the Armbian project's, it removes dozens of variables that only exist for Android (recovery, burning, Dolby Vision, A/B slots, etc.) and keeps the u-boot environment clean, making debugging and understanding the code easier.
+
+> ⚠️ **Android no longer boots from eMMC on this branch (`main`).** The `storeboot` variable is removed and `bootcmd` does not attempt to boot Android. If you want to keep using Android, use the [`android-friendly`](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC/tree/android-friendly) branch (which preserves Android boot) or the original autoscripts by **devmfc**. To go back to Android after running this script, restore the stock image with the [Amlogic USB Burning Tool](https://androidmtk.com/download-amlogic-usb-burning-tool).
 
 The editable source is `aml_autoscript.command`. The `aml_autoscript`, `s905_autoscript`, and `emmc_autoscript` files (no extension) are the compiled version, the ones that go on the `EMUELEC` partition.
 
@@ -302,7 +304,7 @@ This test filters out bad options, but does not prove an option is safe in `preb
 
 **Mainline Linux preserved:** Armbian (any version with compatible bootscripts).
 
-All files and source files are available on [Github](https://github.com/projetotvbox/amlogic-bootscripts-EmuELEC).
+All files and source files are available on [Github](https://github.com/pedrohrigolin/amlogic-bootscripts-EmuELEC).
 
 ---
 
@@ -343,6 +345,8 @@ picocom -b 115200 /dev/ttyUSB0
 # or:
 minicom -D /dev/ttyUSB0 -b 115200
 ```
+
+> 💡 As a more convenient alternative on Linux, you can also use [picocom-launcher](https://github.com/pedrohrigolin/picocom-launcher), a wrapper for `picocom`.
 
 ### Step 3 — Interrupt U-Boot
 
