@@ -152,10 +152,8 @@ The editable source is `aml_autoscript.command`. The `aml_autoscript`, `s905_aut
 ```bash
 sudo apt install u-boot-tools   # provides mkimage (Debian/Ubuntu)
 mkimage -C none -A arm -T script -d aml_autoscript.command aml_autoscript
-
-# The three files are identical: generate the aliases as copies
-cp aml_autoscript s905_autoscript
-cp aml_autoscript emmc_autoscript
+mkimage -C none -A arm -T script -d s905_autoscript.command s905_autoscript
+mkimage -C none -A arm -T script -d emmc_autoscript.command emmc_autoscript
 ```
 
 Copy the three generated files to the `EMUELEC` partition, overwriting the existing ones.
