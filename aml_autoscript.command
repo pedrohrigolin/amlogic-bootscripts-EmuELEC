@@ -1,3 +1,5 @@
+echo "=== [aml_autoscript] Applying EmuELEC + mainline U-Boot environment (android-friendly) ==="
+
 # Fallbacks
 defenv
 env default -a
